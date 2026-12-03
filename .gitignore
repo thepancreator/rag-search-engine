@@ -1,2 +1,3 @@
 /data/
 .venv/
+cli/lib/__pycache__/
