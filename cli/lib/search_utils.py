@@ -1,26 +1,26 @@
+# expects to be located at [project root]/cli/lib/
+# with data files locate at [project root]/data/
 import json
 from pathlib import Path
 import string as st
 
-def load_data() -> dict:
-    here = Path(__file__).resolve()
-    root = here.parent.parent.parent
-    with open(root / "data/movies.json", "r") as f:
+HERE = Path(__file__).resolve()
+ROOT = HERE.parent.parent.parent
+TRANS_TABLE = str.maketrans('', '', st.punctuation)
+
+def load_movie_data() -> dict:
+    with open(ROOT / "data/movies.json", "r") as f:
         data = json.load(f)
         return data
 
 def tokenize_string(string: str) -> set[str]:
     # removes capitalization
-    string = string.lower()
-
     # removes punctuation
-    trans_table = str.maketrans('', '', st.punctuation)
-    string = string.translate(trans_table)
-
     # tokenizes string by whitespace
-    tokens = string.split()
-
+    tokens = string.lower().translate(TRANS_TABLE).split()
     return set(tokens)
 
-if __name__ == "__main__":
-    load_data()
+def load_stopwords() -> set[str]:
+    with open(ROOT / "data/stopwords.txt", mode="r") as f:
+        stopwords = f.read().splitlines()
+        return {s.lower().translate(TRANS_TABLE) for s in stopwords}
