@@ -3,7 +3,6 @@
 import json
 import string as st
 from pathlib import Path
-import token
 from typing import TypedDict, Any
 
 from nltk.stem import PorterStemmer
@@ -29,15 +28,15 @@ def load_movie_data() -> list[Movie]:
         data = json.load(f)
         return data["movies"]
 
-def tokenize_string(string: str) -> set[str]:
+def tokenize_string(string: str) -> list[str]:
     # removes capitalization
     # removes punctuation
     # tokenizes string by whitespace
     tokens = string.lower().translate(TRANS_TABLE).split()
-    no_stopwords = set(tokens) - STOPWORDS
+    no_stopwords = [token for token in tokens if token not in STOPWORDS]
 
     stemmer = PorterStemmer()
-    tokenized_text = {stemmer.stem(token) for token in no_stopwords}
+    tokenized_text = [stemmer.stem(token) for token in no_stopwords]
     return tokenized_text
 
 def tokenize_single_term(term: str):

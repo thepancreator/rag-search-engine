@@ -32,9 +32,9 @@ class InvertedIndex:
         tokenized = tokenize_string(text)
         if doc_id not in self.term_frequencies:
             self.term_frequencies[doc_id] = Counter()
+        self.term_frequencies[doc_id].update(tokenized)
 
         for token in tokenized:
-            self.term_frequencies[doc_id][token] += 1
             if token not in self.index:
                 self.index[token] = {doc_id}
             else:
@@ -96,10 +96,7 @@ class InvertedIndex:
 
         # print(f"Doc count: {total_doc_count}")
         # print(f"Matching doc count :{total_doc_term_match}")
-
-
         return math.log((total_doc_count+1) / (total_doc_term_match+1))
-
 
 def build_command():
     inverted_index = InvertedIndex()

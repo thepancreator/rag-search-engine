@@ -9,7 +9,7 @@ def main() -> None:
     search_parser = subparsers.add_parser("search", help="Search movies using keywords")
     search_parser.add_argument("query", type=str, help="Search query")
 
-    build = subparsers.add_parser(name="build", help="Function test for term 'merida'")
+    build = subparsers.add_parser(name="build", help="Rebuild stored search indices")
 
     tf = subparsers.add_parser(name="tf", help="Find term occurrence frequency in given doc_id")
     tf.add_argument("doc_id", type=int, help="Document ID")
@@ -17,6 +17,10 @@ def main() -> None:
 
     idf = subparsers.add_parser(name="idf", help="Inverse frequecny search")
     idf.add_argument("term", type=str, help="Inverse frequency search query")
+
+    tfidf = subparsers.add_parser(name="tfidf", help="Term search with tfidf rated results")
+    tfidf.add_argument("doc_id", type=int, help="Document ID")
+    tfidf.add_argument("term", type=str, help="Search term")
 
     args = parser.parse_args()
 
@@ -49,6 +53,17 @@ def main() -> None:
             idx.load()
             idf = idx.get_idf(tokenized_term)
             print(f"Inverse document frequency of '{args.term}': {idf:.2f}")
+
+        case "tfidf":
+            tokenized_term = tokenize_single_term(args.term)
+            idx = InvertedIndex()
+            idx.load()
+            idf = idx.get_idf(tokenized_term)
+            print(f"IDF: {idf:.2f}")
+            tf = idx.get_tf(args.doc_id, tokenized_term)
+            print(f"TF: {tf}")
+            tf_idf = idf * tf
+            print(f"TF-IDF score of '{args.term}' in document '{args.doc_id}': {tf_idf:.2f}")
 
         case _:
            parser.print_help()
