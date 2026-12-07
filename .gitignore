@@ -2,3 +2,4 @@
 .venv/
 cli/lib/__pycache__/
 uv.lock
+cache/

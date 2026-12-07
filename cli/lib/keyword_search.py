@@ -1,13 +1,108 @@
-from lib.search_utils import *
-
+from .search_utils import *
+from typing import Any, TypedDict
+import pickle as pl
+import sys
+from collections import Counter
+import math
 
 def keyword_search(keyword: str) -> list:
     keywords = tokenize_string(keyword)
-    data = load_movie_data()
-    results = []
-    for item in data["movies"]:
-        title_tokens = tokenize_string(item["title"])
-        if any(key in token for key in keywords for token in title_tokens):
-            results.append(item)
+    # data = load_movie_data()
+    match_ids = []
+    idx = InvertedIndex()
+    idx.load()
+    for key in keywords:
+        match_ids.extend(idx.get_documents(key))
+
+    # for item in data:
+    #     title_tokens = tokenize_string(item["title"])
+    #     if any(key in token for key in keywords for token in title_tokens):
+    #         results.append(item)
+    results = [idx.docmap[i] for i in sorted(match_ids)]
 
     return results
+
+class InvertedIndex:
+    def __init__(self) -> None:
+        self.index: dict[str, set[int]] = {}
+        self.docmap: dict[int, Movie] = {}
+        self.term_frequencies: dict[int, Counter] = {}
+
+    def __add_document(self, doc_id: int, text: str) -> None:
+        tokenized = tokenize_string(text)
+        if doc_id not in self.term_frequencies:
+            self.term_frequencies[doc_id] = Counter()
+
+        for token in tokenized:
+            self.term_frequencies[doc_id][token] += 1
+            if token not in self.index:
+                self.index[token] = {doc_id}
+            else:
+                self.index[token].add(doc_id)
+
+    def get_documents(self, term: str) -> list[int]:
+        if term not in self.index:
+            return []
+        return sorted(self.index[term])
+
+    def build(self):
+        data = load_movie_data()
+        for m in data:
+            doc_id = m["id"]
+            self.__add_document(doc_id, f"{m["title"]} {m["description"]}")
+            self.docmap[doc_id] = m
+
+    def save(self):
+        with open(ROOT / "cache/index.pkl", "wb") as f:
+            pl.dump(self.index, f)
+        with open(ROOT / "cache/docmap.pkl", "wb") as f:
+            pl.dump(self.docmap, f)
+        with open(ROOT / "cache/term_frequencies.pkl", "wb") as f:
+            pl.dump(self.term_frequencies, f)
+
+    def load(self):
+        try:
+            with open(ROOT / "cache/index.pkl", "rb") as f:
+                self.index = pl.load(f)
+        except FileNotFoundError:
+            print("Could not find index file at '[project root]/cache/index.pkl'")
+            sys.exit(1)
+
+        try:
+            with open(ROOT / "cache/docmap.pkl", "rb") as f:
+                self.docmap = pl.load(f)
+        except FileNotFoundError:
+            print("Could not find docmap file at '[project root]/cache/docmap.pkl'")
+            sys.exit(1)
+
+        try:
+            with open(ROOT / "cache/term_frequencies.pkl", "rb") as f:
+                self.term_frequencies = pl.load(f)
+        except FileNotFoundError:
+            print("Could not find term_frequencies file at '[project root]/cache/term_frequencies.pkl'")
+            sys.exit(1)
+
+    def get_tf(self, doc_id: int, term: str) -> int:
+        if term in self.term_frequencies[doc_id]:
+            return self.term_frequencies[doc_id][term]
+        else:
+            return 0
+
+    def get_idf(self, term:str):
+        if term not in self.index:
+            return 0.0
+        total_doc_count = len(self.docmap)
+        total_doc_term_match = len(self.index[term])
+
+        # print(f"Doc count: {total_doc_count}")
+        # print(f"Matching doc count :{total_doc_term_match}")
+
+
+        return math.log((total_doc_count+1) / (total_doc_term_match+1))
+
+
+def build_command():
+    inverted_index = InvertedIndex()
+    inverted_index.build()
+    inverted_index.save()
+    return inverted_index
