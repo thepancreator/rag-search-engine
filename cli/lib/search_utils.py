@@ -6,14 +6,14 @@ from .constants import *
 from nltk.stem import PorterStemmer
 
 def load_stopwords() -> set[str]:
-    with open(ROOT / "data/stopwords.txt", mode="r") as f:
+    with open(STOPWORDS_PATH, mode="r") as f:
         stopwords = f.read().splitlines()
         return {s.lower().translate(TRANS_TABLE) for s in stopwords}
 
 STOPWORDS = load_stopwords()
 
 def load_movie_data() -> list[Movie]:
-    with open(ROOT / "data/movies.json", "r") as f:
+    with open(DATA_PATH, "r") as f:
         data = json.load(f)
         return data["movies"]
 

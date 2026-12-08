@@ -1,3 +1,5 @@
+from statistics import mean
+
 from .search_utils import *
 from .constants import *
 import pickle as pl
@@ -27,9 +29,16 @@ class InvertedIndex:
         self.index: dict[str, set[int]] = {}
         self.docmap: dict[int, Movie] = {}
         self.term_frequencies: dict[int, Counter] = {}
+        self.doc_lengths: dict[int, int] = {}
+        self.index_path = os.path.join(CACHE_DIR, "index.pkl")
+        self.docmap_path = os.path.join(CACHE_DIR, "docmap.pkl")
+        self.tf_path = os.path.join(CACHE_DIR, "term_frequencies.pkl")
+        self.doc_lengths_path = os.path.join(CACHE_DIR, "doc_lengths.pkl")
 
     def __add_document(self, doc_id: int, text: str) -> None:
         tokenized = tokenize_string(text)
+        self.doc_lengths[doc_id] = len(tokenized)
+
         if doc_id not in self.term_frequencies:
             self.term_frequencies[doc_id] = Counter()
         self.term_frequencies[doc_id].update(tokenized)
@@ -39,6 +48,11 @@ class InvertedIndex:
                 self.index[token] = {doc_id}
             else:
                 self.index[token].add(doc_id)
+
+    def __get_avg_doc_length(self):
+        if not self.doc_lengths:
+            return 0.0
+        return sum(self.doc_lengths.values()) / len(self.doc_lengths)
 
     def get_documents(self, term: str) -> list[int]:
         if term not in self.index:
@@ -53,33 +67,40 @@ class InvertedIndex:
             self.docmap[doc_id] = m
 
     def save(self):
-        with open(ROOT / "cache/index.pkl", "wb") as f:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        with open(self.index_path, "wb") as f:
             pl.dump(self.index, f)
-        with open(ROOT / "cache/docmap.pkl", "wb") as f:
+        with open(self.docmap_path, "wb") as f:
             pl.dump(self.docmap, f)
-        with open(ROOT / "cache/term_frequencies.pkl", "wb") as f:
+        with open(self.tf_path, "wb") as f:
             pl.dump(self.term_frequencies, f)
+        with open(self.doc_lengths_path, "wb") as f:
+            pl.dump(self.doc_lengths, f)
 
     def load(self):
         try:
-            with open(ROOT / "cache/index.pkl", "rb") as f:
+            with open(self.index_path, "rb") as f:
                 self.index = pl.load(f)
         except FileNotFoundError:
-            print("Could not find index file at '[project root]/cache/index.pkl'")
+            print(f"Could not find index file at '{self.index_path}'")
             sys.exit(1)
-
         try:
-            with open(ROOT / "cache/docmap.pkl", "rb") as f:
+            with open(self.docmap_path, "rb") as f:
                 self.docmap = pl.load(f)
         except FileNotFoundError:
-            print("Could not find docmap file at '[project root]/cache/docmap.pkl'")
+            print(f"Could not find docmap file at '{self.docmap_path}'")
             sys.exit(1)
-
         try:
-            with open(ROOT / "cache/term_frequencies.pkl", "rb") as f:
+            with open(self.tf_path, "rb") as f:
                 self.term_frequencies = pl.load(f)
         except FileNotFoundError:
-            print("Could not find term_frequencies file at '[project root]/cache/term_frequencies.pkl'")
+            print(f"Could not find term_frequencies file at '{self.tf_path}'")
+            sys.exit(1)
+        try:
+            with open(self.doc_lengths_path, "rb") as f:
+                self.doc_lengths = pl.load(f)
+        except FileNotFoundError:
+            print(f"Could not find doc_lengths file at '{self.doc_lengths_path}'")
             sys.exit(1)
 
     def get_tf(self, doc_id: int, term: str) -> int:
@@ -103,9 +124,10 @@ class InvertedIndex:
         df = len(self.index[term])
         return math.log((N - df + 0.5) / (df + 0.5) + 1)
 
-    def get_bm25_tf(self, doc_id: int, term:str, k1=BM25_K1):
+    def get_bm25_tf(self, doc_id: int, term:str, k1=BM25_K1, b=BM25_B):
+        length_norm = 1 - b + b * (self.doc_lengths[doc_id] / self.__get_avg_doc_length())
         tf = self.get_tf(doc_id, term)
-        return (tf * (k1 + 1)) / (tf + k1)
+        return (tf * (k1 + 1)) / (tf + k1 * length_norm)
 
 def build_command():
     inverted_index = InvertedIndex()
@@ -131,8 +153,8 @@ def bm25_idf_command(term: str):
     term = tokenize_single_term(term)
     return idx.get_bm25_idf(term)
 
-def bm25_tf_command(doc_id: int, term:str, k1:float):
+def bm25_tf_command(doc_id: int, term:str, k1:float, b:float):
     idx = InvertedIndex()
     idx.load()
     term = tokenize_single_term(term)
-    return idx.get_bm25_tf(doc_id, term, k1)
+    return idx.get_bm25_tf(doc_id, term, k1, b)

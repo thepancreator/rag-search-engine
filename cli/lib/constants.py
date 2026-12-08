@@ -1,4 +1,4 @@
-from pathlib import Path
+import os
 import string as st
 from typing import TypedDict
 
@@ -7,8 +7,12 @@ class Movie(TypedDict):
     title: str
     description: str
 
-HERE = Path(__file__).resolve()
-ROOT = HERE.parent.parent.parent
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+DATA_PATH = os.path.join(ROOT, "data", "movies.json")
+STOPWORDS_PATH = os.path.join(ROOT, "data", "stopwords.txt")
+CACHE_DIR = os.path.join(ROOT, "cache")
+
 TRANS_TABLE = str.maketrans('', '', st.punctuation)
 
 BM25_K1 = 1.5
+BM25_B = 0.75
