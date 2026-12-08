@@ -91,12 +91,17 @@ class InvertedIndex:
     def get_idf(self, term:str):
         if term not in self.index:
             return 0.0
-        total_doc_count = len(self.docmap)
-        total_doc_term_match = len(self.index[term])
+        N = len(self.docmap)
+        df = len(self.index[term])
 
         # print(f"Doc count: {total_doc_count}")
         # print(f"Matching doc count :{total_doc_term_match}")
-        return math.log((total_doc_count+1) / (total_doc_term_match+1))
+        return math.log((N + 1) / (df + 1))
+
+    def get_bm25_idf(self, term:str):
+        N = len(self.docmap)
+        df = len(self.index[term])
+        return math.log((N - df + 0.5) / (df + 0.5) + 1)
 
 def build_command():
     inverted_index = InvertedIndex()

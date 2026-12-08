@@ -22,6 +22,9 @@ def main() -> None:
     tfidf.add_argument("doc_id", type=int, help="Document ID")
     tfidf.add_argument("term", type=str, help="Search term")
 
+    bm25_idf_parser = subparsers.add_parser(name="bm25idf", help="Get BM25 IDF score for a given term")
+    bm25_idf_parser.add_argument("term", type=str, help="Search term")
+
     args = parser.parse_args()
 
     match args.command:
@@ -59,11 +62,18 @@ def main() -> None:
             idx = InvertedIndex()
             idx.load()
             idf = idx.get_idf(tokenized_term)
-            print(f"IDF: {idf:.2f}")
+            # print(f"IDF: {idf:.2f}")
             tf = idx.get_tf(args.doc_id, tokenized_term)
-            print(f"TF: {tf}")
+            # print(f"TF: {tf}")
             tf_idf = idf * tf
             print(f"TF-IDF score of '{args.term}' in document '{args.doc_id}': {tf_idf:.2f}")
+
+        case "bm25idf":
+            tokenized_term = tokenize_single_term(args.term)
+            idx = InvertedIndex()
+            idx.load()
+            bm25idf = idx.get_bm25_idf(tokenized_term)
+            print(f"BM25 IDF score of '{args.term}': {bm25idf:.2f}")
 
         case _:
            parser.print_help()
