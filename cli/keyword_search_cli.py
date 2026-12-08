@@ -31,6 +31,10 @@ def main() -> None:
     bm25_tf_parser.add_argument("k1", type=float, nargs="?", default=BM25_K1, help="Tunable BM25 k1 parameter")
     bm25_tf_parser.add_argument("b", type=float, nargs="?", default=BM25_B, help="Tunable BM25 b parameter")
 
+    bm25_search = subparsers.add_parser(name="bm25search", help="Search movies using full BM25 scoring")
+    bm25_search.add_argument("query", type=str, help="Search query")
+    bm25_search.add_argument("limit", type=int, nargs="?", default=5, help="Search query return limit")
+
     args = parser.parse_args()
 
     match args.command:
@@ -70,6 +74,13 @@ def main() -> None:
         case "bm25tf":
             bm25tf = bm25_tf_command(args.doc_id, args.term, args.k1, args.b)
             print(f"BM25 TF score of '{args.term}' in document '{args.doc_id}': {bm25tf:.2f}")
+
+        case "bm25search":
+            search_results = bm25_search_command(args.query, args.limit)
+            i = 1
+            for result in search_results:
+                print(f"{i}. ({result[0]}) {result[1][0]} - Score: {result[1][1]:.2f}")
+                i += 1
 
         case _:
            parser.print_help()

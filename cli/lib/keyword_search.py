@@ -129,6 +129,26 @@ class InvertedIndex:
         tf = self.get_tf(doc_id, term)
         return (tf * (k1 + 1)) / (tf + k1 * length_norm)
 
+    def bm25(self, doc_id: int, term: str):
+        bm25_tf = self.get_bm25_tf(doc_id, term)
+        bm25_idf = self.get_bm25_idf(term)
+        return bm25_tf * bm25_idf
+
+    def bm25_search(self, query: str, limit: int):
+        tq = tokenize_string(query)
+        scores: dict[int, tuple[str, float]] = {}
+        for doc_id in self.docmap:
+            scores[doc_id] = (self.docmap[doc_id]["title"], sum([self.bm25(doc_id, term) for term in tq]))
+
+        def sort_on(score: tuple[int, tuple[str, float]]):
+            return score[1][1]
+
+        score_tups = [(doc_id, title_score) for doc_id, title_score in scores.items()]
+        sorted_scores = sorted(score_tups, key=sort_on, reverse=True)
+
+        return sorted_scores[:limit]
+
+
 def build_command():
     inverted_index = InvertedIndex()
     inverted_index.build()
@@ -158,3 +178,8 @@ def bm25_tf_command(doc_id: int, term:str, k1:float, b:float):
     idx.load()
     term = tokenize_single_term(term)
     return idx.get_bm25_tf(doc_id, term, k1, b)
+
+def bm25_search_command(query: str, limit: int):
+    idx = InvertedIndex()
+    idx.load()
+    return idx.bm25_search(query, limit)
