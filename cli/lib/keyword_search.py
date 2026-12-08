@@ -1,5 +1,5 @@
 from .search_utils import *
-from typing import Any, TypedDict
+from .constants import *
 import pickle as pl
 import sys
 from collections import Counter
@@ -103,8 +103,36 @@ class InvertedIndex:
         df = len(self.index[term])
         return math.log((N - df + 0.5) / (df + 0.5) + 1)
 
+    def get_bm25_tf(self, doc_id: int, term:str, k1=BM25_K1):
+        tf = self.get_tf(doc_id, term)
+        return (tf * (k1 + 1)) / (tf + k1)
+
 def build_command():
     inverted_index = InvertedIndex()
     inverted_index.build()
     inverted_index.save()
     return inverted_index
+
+def tf_command(doc_id: int, term: str):
+    idx = InvertedIndex()
+    idx.load()
+    term = tokenize_single_term(term)
+    return idx.get_tf(doc_id, term)
+
+def idf_command(term:str):
+    idx = InvertedIndex()
+    idx.load()
+    term = tokenize_single_term(term)
+    return idx.get_idf(term)
+
+def bm25_idf_command(term: str):
+    idx = InvertedIndex()
+    idx.load()
+    term = tokenize_single_term(term)
+    return idx.get_bm25_idf(term)
+
+def bm25_tf_command(doc_id: int, term:str, k1:float):
+    idx = InvertedIndex()
+    idx.load()
+    term = tokenize_single_term(term)
+    return idx.get_bm25_tf(doc_id, term, k1)

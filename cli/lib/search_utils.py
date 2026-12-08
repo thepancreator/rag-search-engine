@@ -1,20 +1,9 @@
 # expects to be located at [project root]/cli/lib/
 # with data files locate at [project root]/data/
 import json
-import string as st
-from pathlib import Path
 from typing import TypedDict, Any
-
+from .constants import *
 from nltk.stem import PorterStemmer
-
-class Movie(TypedDict):
-    id: int
-    title: str
-    description: str
-
-HERE = Path(__file__).resolve()
-ROOT = HERE.parent.parent.parent
-TRANS_TABLE = str.maketrans('', '', st.punctuation)
 
 def load_stopwords() -> set[str]:
     with open(ROOT / "data/stopwords.txt", mode="r") as f:
