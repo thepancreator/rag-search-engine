@@ -1,5 +1,5 @@
 import argparse
-from lib.semantic_search import verify_model
+from lib.semantic_search import *
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Semantic Search CLI")
@@ -7,10 +7,15 @@ def main() -> None:
 
     verify = subparsers.add_parser(name="verify", help="Verify semantic search model")
 
+    embed = subparsers.add_parser(name="embed-text", help="Get text embedding")
+    embed.add_argument("text", type=str, help="Text to embed")
+
     args = parser.parse_args()
     match args.command:
         case "verify":
             verify_model()
+        case "embed-text":
+            embed_text(args.text)
         case _:
             parser.print_help()
 
