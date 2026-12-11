@@ -13,3 +13,13 @@ dependencies = [
 dev = [
     "ruff>=0.17.6",
 ]
+
+[tool.basedpyright]
+venvPath = "."
+venv = ".venv"
+include = [".venv"]
+exclude = [
+    "cli/lib/__pycache__",
+]
+reportAny = false
+pythonVersion = "3.13"

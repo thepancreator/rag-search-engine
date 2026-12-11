@@ -33,7 +33,7 @@ def main() -> None:
 
     bm25_search = subparsers.add_parser(name="bm25search", help="Search movies using full BM25 scoring")
     bm25_search.add_argument("query", type=str, help="Search query")
-    bm25_search.add_argument("limit", type=int, nargs="?", default=5, help="Search query return limit")
+    bm25_search.add_argument("--limit", type=int, default=5, help="Search query return limit")
 
     args = parser.parse_args()
 
