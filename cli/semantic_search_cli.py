@@ -29,6 +29,8 @@ def main() -> None:
     _ = semantic_chunk_parser.add_argument("--max-chunk-size", type=int, default=DEFAULT_SEMANTIC_CHUNK_SIZE, help="Chunk size")
     _ = semantic_chunk_parser.add_argument("--overlap", type=int, default=0, help="Chunk overlap size")
 
+    embed_chunk_parser = subparsers.add_parser(name="embed-chunks", help="Embed semantic document chunks")
+
     args = parser.parse_args()
     match args.command:
         case "verify":
@@ -43,6 +45,8 @@ def main() -> None:
             chunk_text(args.text, args.chunk_size, args.overlap)
         case "semantic-chunk":
             semantic_chunk_text(args.text, args.max_chunk_size, args.overlap)
+        case "embed-chunks":
+            embed_chunks()
         case _:
             parser.print_help()
 
