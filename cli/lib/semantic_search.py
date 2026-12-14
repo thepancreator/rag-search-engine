@@ -125,20 +125,20 @@ def cosine_similarity(vec1: np.ndarray, vec2: np.ndarray) -> float:
 
     return dot_product / (norm1 * norm2)
 
-def fixed_size_chunking(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE):
+def fixed_size_chunking(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE, overlap: int = 0) -> list[str]:
     words = text.split()
     chunks: list[str] = []
 
     num_words = len(words)
     i = 0
-    while i < num_words:
+    while i + overlap < num_words:
         chunks.append(" ".join(words[i:i + chunk_size]))
-        i +=  chunk_size
+        i = i + chunk_size - overlap
 
     return chunks
 
-def chunk_text(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE):
-    chunks = fixed_size_chunking(text, chunk_size)
+def chunk_text(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE, overlap: int = 0) -> None:
+    chunks = fixed_size_chunking(text, chunk_size, overlap)
     print(f"Chunking {len(text)} characters")
 
     for i, chunk in enumerate(chunks):

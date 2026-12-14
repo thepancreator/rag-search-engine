@@ -1,6 +1,8 @@
 import argparse
+
 from lib.keyword_search import *
 from lib.search_utils import *
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Keyword Search CLI")
@@ -13,10 +15,10 @@ def main() -> None:
 
     tf = subparsers.add_parser(name="tf", help="Find term occurrence frequency in given doc_id")
     tf.add_argument("doc_id", type=int, help="Document ID")
-    tf.add_argument("term", type=str, help="Search term")
+    _ = tf.add_argument("term", type=str, help="Search term")
 
     idf = subparsers.add_parser(name="idf", help="Inverse frequecny search")
-    idf.add_argument("term", type=str, help="Inverse frequency search query")
+    _ = idf.add_argument("term", type=str, help="Inverse frequency search query")
 
     tfidf = subparsers.add_parser(name="tfidf", help="Term search with tfidf rated results")
     tfidf.add_argument("doc_id", type=int, help="Document ID")
