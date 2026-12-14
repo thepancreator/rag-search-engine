@@ -21,8 +21,13 @@ def main() -> None:
 
     chunk = subparsers.add_parser(name="chunk", help="Basic input chunking")
     _ = chunk.add_argument("text", type=str, help="Text to chunk")
-    _ = chunk.add_argument("--chunk-size", type=int, default=200, help="Optional chunk size")
+    _ = chunk.add_argument("--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE, help="Optional chunk size")
     _ = chunk.add_argument("--overlap", type=int, default=0, help="Chunk overlapping size")
+
+    semantic_chunk_parser = subparsers.add_parser(name="semantic-chunk", help="Semantic meaning text chunking")
+    _ = semantic_chunk_parser.add_argument("text", type=str, help="Text to chunk")
+    _ = semantic_chunk_parser.add_argument("--max-chunk-size", type=int, default=DEFAULT_SEMANTIC_CHUNK_SIZE, help="Chunk size")
+    _ = semantic_chunk_parser.add_argument("--overlap", type=int, default=0, help="Chunk overlap size")
 
     args = parser.parse_args()
     match args.command:
@@ -36,6 +41,8 @@ def main() -> None:
             semantic_search(args.query, args.limit)
         case "chunk":
             chunk_text(args.text, args.chunk_size, args.overlap)
+        case "semantic-chunk":
+            semantic_chunk_text(args.text, args.max_chunk_size, args.overlap)
         case _:
             parser.print_help()
 

@@ -1,5 +1,6 @@
 import os
 from typing import Any, TypedDict
+import re
 
 import numpy as np
 from numpy import dtype, ndarray
@@ -142,4 +143,23 @@ def chunk_text(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE, overlap: int = 0
     print(f"Chunking {len(text)} characters")
 
     for i, chunk in enumerate(chunks):
+        print(f"{i + 1}. {chunk}")
+
+def semantic_text_chunking(text: str, chunk_size:int = DEFAULT_SEMANTIC_CHUNK_SIZE, overlap: int = 0):
+    phrases = re.split(r"(?<=[.!?])\s+", text)
+    semantic_chunks = []
+
+    num_phrases = len(phrases)
+    i = 0
+    while i + overlap < num_phrases:
+        semantic_chunks.append(" ".join(phrases[i:i + chunk_size]))
+        i = i + chunk_size - overlap
+
+    return semantic_chunks
+
+def semantic_chunk_text(text: str, chunk_size = DEFAULT_SEMANTIC_CHUNK_SIZE, overlap: int = 0) -> None:
+    semantic_chunks = semantic_text_chunking(text, chunk_size, overlap)
+    print(f"Semantically chunking {len(text)} characters")
+
+    for i, chunk in enumerate(semantic_chunks):
         print(f"{i + 1}. {chunk}")
