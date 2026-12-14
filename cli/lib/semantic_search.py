@@ -59,7 +59,7 @@ class SemanticSearch:
             print("Embeddings file does not exist, creating now")
             return self.build_embeddings(documents)
 
-    def search(self, query: str, limit: int):
+    def search(self, query: str, limit: int) -> list[SearchResult]:
         if not len(self.embeddings):
             raise ValueError("No embeddings loaded. Call 'load_or_create_embeddings' first.")
 
@@ -124,3 +124,22 @@ def cosine_similarity(vec1: np.ndarray, vec2: np.ndarray) -> float:
         return 0.0
 
     return dot_product / (norm1 * norm2)
+
+def fixed_size_chunking(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE):
+    words = text.split()
+    chunks: list[str] = []
+
+    num_words = len(words)
+    i = 0
+    while i < num_words:
+        chunks.append(" ".join(words[i:i + chunk_size]))
+        i +=  chunk_size
+
+    return chunks
+
+def chunk_text(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE):
+    chunks = fixed_size_chunking(text, chunk_size)
+    print(f"Chunking {len(text)} characters")
+
+    for i, chunk in enumerate(chunks):
+        print(f"{i + 1}. {chunk}")

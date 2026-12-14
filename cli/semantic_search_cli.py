@@ -22,6 +22,7 @@ def main() -> None:
     chunk = subparsers.add_parser(name="chunk", help="Basic input chunking")
     _ = chunk.add_argument("text", type=str, help="Text to chunk")
     _ = chunk.add_argument("--chunk-size", type=int, default=200, help="Optional chunk size")
+    _ = chunk.add_argument("--overlap", type=int, default=0, help="Chunk overlapping size")
 
     args = parser.parse_args()
     match args.command:
@@ -34,19 +35,7 @@ def main() -> None:
         case "search":
             semantic_search(args.query, args.limit)
         case "chunk":
-                words = args.text.split()
-                print(f"Chunking {len(args.text)} characters")
-                i = 1
-                while(words):
-                    try:
-                        print(f"{i}. ", end='')
-                        i += 1
-                        for _ in range(args.chunk_size):
-                            print(words.pop(0), end=" ")
-                        print()
-                    except IndexError:
-                        print()
-                        break
+            chunk_text(args.text, args.chunk_size)
         case _:
             parser.print_help()
 
