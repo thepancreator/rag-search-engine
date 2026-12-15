@@ -31,6 +31,11 @@ def main() -> None:
 
     embed_chunk_parser = subparsers.add_parser(name="embed-chunks", help="Embed semantic document chunks")
 
+    search_chunked_parser = subparsers.add_parser(name="search-chunked", help="Semantically search by chunks")
+    _ = search_chunked_parser.add_argument("query", type=str, help="Search query")
+    _ = search_chunked_parser.add_argument("--limit", type=int, default=5, help="Search results limit")
+
+
     args = parser.parse_args()
     match args.command:
         case "verify":
@@ -47,6 +52,8 @@ def main() -> None:
             semantic_chunk_text(args.text, args.max_chunk_size, args.overlap)
         case "embed-chunks":
             embed_chunks()
+        case "search-chunked":
+            search_chunked(args.query, args.limit)
         case _:
             parser.print_help()
 

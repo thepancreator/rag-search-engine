@@ -1,3 +1,4 @@
+from _collections_abc import dict_items
 import json
 import os
 import re
@@ -23,11 +24,21 @@ class ChunkMetadata(TypedDict):
     chunk_idx: int
     total_chunks: int
 
+class ChunkSearchScore(TypedDict):
+    chunk_idx: int
+    movie_idx: int
+    score: float
+
+class ChunkSearchResult(TypedDict):
+    id: int
+    title: str
+    document: str
+    score: float
+
 class SemanticSearch:
     def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
         self.model_name: str = model_name
         self.model: SentenceTransformer = SentenceTransformer(self.model_name)
-        self.embeddings_path: str = os.path.join(CACHE_DIR, "movie_embeddings.npy")
         self.embeddings: EmbeddingArray = None
         self.documents: list[Movie] = None
         self.document_map: dict[int, Movie] = {}
@@ -46,10 +57,11 @@ class SemanticSearch:
         # creates NumPy array with one row per input string (in a list[str] input), accessible with indices or enumerate()
         self.embeddings = self.model.encode(movie_strings, show_progress_bar=True)
 
-        np.save(self.embeddings_path, self.embeddings)
+        os.makedirs(os.path.dirname(MOVIE_EMBEDDINGS_PATH), exist_ok=True)
+        np.save(MOVIE_EMBEDDINGS_PATH, self.embeddings)
         return self.embeddings
 
-    def load_or_create_embeddings(self, documents: list[Movie]) -> EmbeddingArray | ndarray[Any, dtype[Any]] | None:
+    def load_or_create_embeddings(self, documents: list[Movie]) -> EmbeddingArray:
         self.documents = documents
         for m in self.documents:
             self.document_map[m["id"]] = m
@@ -92,10 +104,8 @@ class SemanticSearch:
 class ChunkedSemanticSearch(SemanticSearch):
     def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
         super().__init__(model_name)
-        self.chunk_embeddings = None
-        self.chunk_metadata = None
-        self.chunk_embeddings_path = os.path.join(CACHE_DIR, "chunk_embeddings.npy")
-        self.chunk_metadata_path = os.path.join(CACHE_DIR, "chunk_metadata.json")
+        self.chunk_embeddings: EmbeddingArray = None
+        self.chunk_metadata: list[ChunkMetadata] = None
 
     def build_chunk_embeddings(self, documents: list[Movie]) -> EmbeddingArray:
         self.documents = documents
@@ -105,23 +115,24 @@ class ChunkedSemanticSearch(SemanticSearch):
         all_chunks: list[str] = []
         metadata: list[ChunkMetadata] = []
 
-        for doc in self.documents:
-            if not doc["description"]:
+        for movie_idx, doc in enumerate(self.documents):
+            if not doc["description"].strip():
                 continue
             chunks = semantic_text_chunking(doc["description"], 4, 1)
-            all_chunks.extend(chunks)
-            for chunk in chunks:
+            for chunk_idx, chunk in enumerate(chunks):
+                all_chunks.append(chunk)
                 metadata.append({
-                    "movie_idx": self.documents.index(doc),
-                    "chunk_idx": chunks.index(chunk),
+                    "movie_idx": movie_idx,
+                    "chunk_idx": chunk_idx,
                     "total_chunks": len(chunks)
                 })
 
         self.chunk_embeddings = self.model.encode(all_chunks, show_progress_bar=True)
-        np.save(self.chunk_embeddings_path, self.chunk_embeddings)
+        os.makedirs(os.path.dirname(CHUNK_EMBEDDINGS_PATH), exist_ok=True)
+        np.save(CHUNK_EMBEDDINGS_PATH, self.chunk_embeddings)
 
         self.chunk_metadata = metadata
-        with open(self.chunk_metadata_path, "w") as f:
+        with open(CHUNK_METADATA_PATH, "w") as f:
             json.dump({
                 "chunks": self.chunk_metadata,
                 "total_chunks": len(all_chunks)
@@ -133,13 +144,48 @@ class ChunkedSemanticSearch(SemanticSearch):
         for m in self.documents:
             self.document_map[m["id"]] = m
 
-        if os.path.exists(self.chunk_embeddings_path) and os.path.exists(self.chunk_metadata_path):
-            self.chunk_embeddings = np.load(self.chunk_embeddings_path)
-            with open(self.chunk_metadata_path) as f:
-                self.chunk_metadata = json.load(fp=f)
+        if os.path.exists(CHUNK_EMBEDDINGS_PATH) and os.path.exists(CHUNK_METADATA_PATH):
+            self.chunk_embeddings = np.load(CHUNK_EMBEDDINGS_PATH)
+            with open(CHUNK_METADATA_PATH, 'r') as f:
+                data = json.load(f)
+                self.chunk_metadata = data["chunks"]
             return self.chunk_embeddings
         else:
             return self.build_chunk_embeddings(documents)
+
+    def search_chunks(self, query: str, limit: int = 10) -> list[ChunkSearchResult]:
+        query_embedding = self.generate_embedding(query)
+        chunk_scores: list[ChunkSearchScore] = []
+        for chunk_embedding, metadata in zip(self.chunk_embeddings, self.chunk_metadata):
+            score = cosine_similarity(query_embedding, chunk_embedding)
+            chunk_scores.append({
+                "chunk_idx": metadata["chunk_idx"],
+                "movie_idx": metadata["movie_idx"],
+                "score": score
+            })
+
+        best_scores: dict[int, float] = {}
+        for score in chunk_scores:
+            movie_idx = score["movie_idx"]
+            if movie_idx not in best_scores or score["score"] > best_scores[movie_idx]:
+                best_scores[movie_idx] = score["score"]
+        scores_tuples: list[tuple[int, float]] = list(best_scores.items())
+        def _sort_on(item: tuple[int, float]):
+            return item[1]
+        sorted_scores: list[tuple[int, float]] = sorted(scores_tuples, key=_sort_on, reverse=True)
+        top_scores = sorted_scores[:limit]
+        results: list[ChunkSearchResult] = []
+        for result in top_scores:
+            movie = self.documents[result[0]]
+            score = result[1]
+            results.append({
+                "id": movie["id"],
+                "title": movie["title"],
+                "document": movie["description"][:100],
+                "score": round(score, 3)
+            })
+
+        return results
 
 def verify_model():
     s_search = SemanticSearch()
@@ -165,7 +211,7 @@ def verify_embeddings():
 
 def semantic_search(query: str, limit: int = DEFAULT_SEARCH_LIMIT):
     ss = SemanticSearch()
-    movies = load_movie_data()
+    movies: list[Movie] = load_movie_data()
     _ = ss.load_or_create_embeddings(movies)
     results = ss.search(query, limit)
     for index, result in enumerate(results, start=1):
@@ -196,15 +242,15 @@ def fixed_size_chunking(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE, overlap
     return chunks
 
 def chunk_text(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE, overlap: int = 0) -> None:
-    chunks = fixed_size_chunking(text, chunk_size, overlap)
+    chunks: list[str] = fixed_size_chunking(text, chunk_size, overlap)
     print(f"Chunking {len(text)} characters")
 
     for i, chunk in enumerate(chunks):
         print(f"{i + 1}. {chunk}")
 
-def semantic_text_chunking(text: str, chunk_size:int = DEFAULT_SEMANTIC_CHUNK_SIZE, overlap: int = 0):
-    phrases = re.split(r"(?<=[.!?])\s+", text)
-    semantic_chunks = []
+def semantic_text_chunking(text: str, chunk_size: int = DEFAULT_SEMANTIC_CHUNK_SIZE, overlap: int = 0) -> list[str]:
+    phrases: list[str] = re.split(r"(?<=[.!?])\s+", text)
+    semantic_chunks: list[str] = []
 
     num_phrases = len(phrases)
     i = 0
@@ -214,7 +260,7 @@ def semantic_text_chunking(text: str, chunk_size:int = DEFAULT_SEMANTIC_CHUNK_SI
 
     return semantic_chunks
 
-def semantic_chunk_text(text: str, chunk_size = DEFAULT_SEMANTIC_CHUNK_SIZE, overlap: int = 0) -> None:
+def semantic_chunk_text(text: str, chunk_size: int = DEFAULT_SEMANTIC_CHUNK_SIZE, overlap: int = 0) -> None:
     semantic_chunks = semantic_text_chunking(text, chunk_size, overlap)
     print(f"Semantically chunking {len(text)} characters")
 
@@ -226,3 +272,12 @@ def embed_chunks():
     movies = load_movie_data()
     embeddings = css.load_or_create_chunk_embeddings(movies)
     print(f"Generated {len(embeddings)} chunked embeddings")
+
+def search_chunked(query: str, limit: int = 5):
+    css = ChunkedSemanticSearch()
+    movies = load_movie_data()
+    embeddings = css.load_or_create_chunk_embeddings(movies)
+    results = css.search_chunks(query, limit)
+    for i, result in enumerate(results):
+        print(f"\n{i}. {result["title"]} (score: {result["score"]:.4f})")
+        print(f"    {result["document"]}")

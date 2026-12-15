@@ -2,6 +2,7 @@ import os
 import string as st
 from typing import TypedDict
 
+
 class Movie(TypedDict):
     id: int
     title: str
@@ -11,8 +12,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 DATA_PATH = os.path.join(ROOT, "data", "movies.json")
 STOPWORDS_PATH = os.path.join(ROOT, "data", "stopwords.txt")
 CACHE_DIR = os.path.join(ROOT, "cache")
+SEMANTIC_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "movie_embeddings.npy")
+CHUNK_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "chunk_embeddings.npy")
+CHUNK_METADATA_PATH = os.path.join(CACHE_DIR, "chunk_metadata.json")
 
-TRANS_TABLE = str.maketrans('', '', st.punctuation)
+TRANS_TABLE: dict[int, int | None] = str.maketrans('', '', st.punctuation)
 
 BM25_K1 = 1.5
 BM25_B = 0.75
