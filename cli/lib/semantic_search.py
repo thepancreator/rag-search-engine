@@ -1,7 +1,7 @@
-from _collections_abc import dict_items
 import json
 import os
 import re
+from _collections_abc import dict_items
 from typing import Any, TypedDict
 
 import numpy as np
@@ -39,8 +39,8 @@ class SemanticSearch:
     def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
         self.model_name: str = model_name
         self.model: SentenceTransformer = SentenceTransformer(self.model_name)
-        self.embeddings: EmbeddingArray = None
-        self.documents: list[Movie] = None
+        self.embeddings: EmbeddingArray
+        self.documents: list[Movie] = []
         self.document_map: dict[int, Movie] = {}
 
     def generate_embedding(self, text:str):
@@ -66,8 +66,8 @@ class SemanticSearch:
         for m in self.documents:
             self.document_map[m["id"]] = m
 
-        if os.path.exists(self.embeddings_path):
-            self.embeddings = np.load(self.embeddings_path)
+        if os.path.exists(MOVIE_EMBEDDINGS_PATH):
+            self.embeddings = np.load(MOVIE_EMBEDDINGS_PATH)
             if len(self.embeddings) == len(self.documents):
                 print("Embeddings file found, correct length")
                 return self.embeddings
@@ -145,12 +145,14 @@ class ChunkedSemanticSearch(SemanticSearch):
             self.document_map[m["id"]] = m
 
         if os.path.exists(CHUNK_EMBEDDINGS_PATH) and os.path.exists(CHUNK_METADATA_PATH):
+            print("Chunk embeddings and metadata found, loading now")
             self.chunk_embeddings = np.load(CHUNK_EMBEDDINGS_PATH)
             with open(CHUNK_METADATA_PATH, 'r') as f:
                 data = json.load(f)
                 self.chunk_metadata = data["chunks"]
             return self.chunk_embeddings
         else:
+            print("Chunk embeddings not found, creating now")
             return self.build_chunk_embeddings(documents)
 
     def search_chunks(self, query: str, limit: int = 10) -> list[ChunkSearchResult]:
@@ -173,7 +175,7 @@ class ChunkedSemanticSearch(SemanticSearch):
         def _sort_on(item: tuple[int, float]):
             return item[1]
         sorted_scores: list[tuple[int, float]] = sorted(scores_tuples, key=_sort_on, reverse=True)
-        top_scores = sorted_scores[:limit]
+        top_scores: list[tuple[int, float]] = sorted_scores[:limit]
         results: list[ChunkSearchResult] = []
         for result in top_scores:
             movie = self.documents[result[0]]
@@ -187,12 +189,12 @@ class ChunkedSemanticSearch(SemanticSearch):
 
         return results
 
-def verify_model():
+def verify_model() -> None:
     s_search = SemanticSearch()
     print(f"Model loaded: {s_search.model}")
     print(f"Max sequence length: {s_search.model.max_seq_length}")
 
-def embed_text(text:str):
+def embed_text(text:str) -> None:
     ss = SemanticSearch()
     embedding = ss.generate_embedding(text)
 
@@ -200,7 +202,7 @@ def embed_text(text:str):
     print(f"First 3 dimensions: {embedding[:3]}")
     print(f"Dimensions: {embedding.shape[0]}")
 
-def verify_embeddings():
+def verify_embeddings() -> None:
     ss = SemanticSearch()
     movies = load_movie_data()
     embeddings = ss.load_or_create_embeddings(movies)
@@ -209,7 +211,7 @@ def verify_embeddings():
         f"Embeddings shape: {embeddings.shape[0]} vectors in {embeddings.shape[1]} dimensions"
     )
 
-def semantic_search(query: str, limit: int = DEFAULT_SEARCH_LIMIT):
+def semantic_search(query: str, limit: int = DEFAULT_SEARCH_LIMIT) -> None:
     ss = SemanticSearch()
     movies: list[Movie] = load_movie_data()
     _ = ss.load_or_create_embeddings(movies)
@@ -275,17 +277,17 @@ def semantic_chunk_text(text: str, chunk_size: int = DEFAULT_SEMANTIC_CHUNK_SIZE
     for i, chunk in enumerate(semantic_chunks):
         print(f"{i + 1}. {chunk}")
 
-def embed_chunks():
+def embed_chunks() -> None:
     css = ChunkedSemanticSearch()
     movies = load_movie_data()
     embeddings = css.load_or_create_chunk_embeddings(movies)
     print(f"Generated {len(embeddings)} chunked embeddings")
 
-def search_chunked(query: str, limit: int = 5):
+def search_chunked(query: str, limit: int = 5) -> None:
     css = ChunkedSemanticSearch()
     movies = load_movie_data()
     embeddings = css.load_or_create_chunk_embeddings(movies)
     results = css.search_chunks(query, limit)
     for i, result in enumerate(results):
-        print(f"\n{i}. {result["title"]} (score: {result["score"]:.4f})")
+        print(f"\n{i + 1}. {result["title"]} (score: {result["score"]:.4f})")
         print(f"    {result["document"]}")
