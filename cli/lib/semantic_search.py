@@ -104,8 +104,8 @@ class SemanticSearch:
 class ChunkedSemanticSearch(SemanticSearch):
     def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
         super().__init__(model_name)
-        self.chunk_embeddings: EmbeddingArray = None
-        self.chunk_metadata: list[ChunkMetadata] = None
+        self.chunk_embeddings: EmbeddingArray
+        self.chunk_metadata: list[ChunkMetadata] = []
 
     def build_chunk_embeddings(self, documents: list[Movie]) -> EmbeddingArray:
         self.documents = documents
@@ -249,13 +249,21 @@ def chunk_text(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE, overlap: int = 0
         print(f"{i + 1}. {chunk}")
 
 def semantic_text_chunking(text: str, chunk_size: int = DEFAULT_SEMANTIC_CHUNK_SIZE, overlap: int = 0) -> list[str]:
+    text = text.strip()
+    if not text:
+        return []
     phrases: list[str] = re.split(r"(?<=[.!?])\s+", text)
     semantic_chunks: list[str] = []
 
     num_phrases = len(phrases)
+    if num_phrases == 1 and not phrases[0].endswith((".", "!", "?")):
+        return [phrases[0]]
     i = 0
     while i + overlap < num_phrases:
-        semantic_chunks.append(" ".join(phrases[i:i + chunk_size]))
+        chunk = " ".join(phrases[i:i + chunk_size])
+        stripped_chunk = chunk.strip()
+        if stripped_chunk:
+            semantic_chunks.append(stripped_chunk)
         i = i + chunk_size - overlap
 
     return semantic_chunks
