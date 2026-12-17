@@ -13,6 +13,10 @@ def main() -> None:
     weighted_search_parser.add_argument("--alpha", type=float, default=0.5, help="Semantic to keyword ratio")
     weighted_search_parser.add_argument("--limit", type=int, default=5, help="Search result return limit")
 
+    rrf_search_parser = subparsers.add_parser(name="rrf-search")
+    rrf_search_parser.add_argument("query", type=str, help="Search query")
+    rrf_search_parser.add_argument("--k", type=int, default=60, help="Ranking weighting")
+    rrf_search_parser.add_argument("--limit", type=int, default=5, help="Search result return limit")
 
     args = parser.parse_args()
 
@@ -22,6 +26,8 @@ def main() -> None:
             normalize(scores)
         case "weighted-search":
             scores = weighted_search(args.query, args.alpha, args.limit)
+        case "rrf-search":
+            rrf_search(args.query, args.k, args.limit)
         case _:
             parser.print_help()
 

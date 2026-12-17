@@ -19,7 +19,7 @@ class SemanticSearch:
         # print("SentenceTransformer loaded", flush=True)
         self.embeddings: EmbeddingArray
         self.documents: list[Movie] = []
-        self.document_map: dict[int, Movie] = {}
+        self.doc_map: dict[int, Movie] = {}
 
     def generate_embedding(self, text:str):
         if not text.replace(" ", ""):
@@ -30,7 +30,7 @@ class SemanticSearch:
         # print("Start building embeddings", flush=True)
         self.documents = documents
         for m in self.documents:
-            self.document_map[m["id"]] = m
+            self.doc_map[m["id"]] = m
 
         movie_strings = [f"{doc['title']}: {doc['description']}" for doc in self.documents]
         # creates NumPy array with one row per input string (in a list[str] input), accessible with indices or enumerate()
@@ -47,7 +47,7 @@ class SemanticSearch:
     def load_or_create_embeddings(self, documents: list[Movie]) -> EmbeddingArray:
         self.documents = documents
         for m in self.documents:
-            self.document_map[m["id"]] = m
+            self.doc_map[m["id"]] = m
 
         if os.path.exists(MOVIE_EMBEDDINGS_PATH):
             self.embeddings = np.load(MOVIE_EMBEDDINGS_PATH)
@@ -93,7 +93,7 @@ class ChunkedSemanticSearch(SemanticSearch):
     def build_chunk_embeddings(self, documents: list[Movie]) -> EmbeddingArray:
         self.documents = documents
         for m in self.documents:
-            self.document_map[m["id"]] = m
+            self.doc_map[m["id"]] = m
 
         all_chunks: list[str] = []
         metadata: list[ChunkMetadata] = []
@@ -127,7 +127,7 @@ class ChunkedSemanticSearch(SemanticSearch):
     def load_or_create_chunk_embeddings(self, documents: list[Movie]) -> EmbeddingArray:
         self.documents = documents
         for m in self.documents:
-            self.document_map[m["id"]] = m
+            self.doc_map[m["id"]] = m
 
         if os.path.exists(CHUNK_EMBEDDINGS_PATH) and os.path.exists(CHUNK_METADATA_PATH):
             # print("Chunk embeddings and metadata found, loading now")

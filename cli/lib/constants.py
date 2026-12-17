@@ -40,6 +40,15 @@ class HybridSearchResult(TypedDict):
     semantic_score: float
     hybrid_score: float
 
+class RRFSearchResult(TypedDict):
+    id: int
+    document: Movie
+    bm25_rank: int
+    bm25_rrf_score: float
+    semantic_rank: int
+    semantic_rrf_score: float
+    total_rrf_score: float
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 DATA_PATH = os.path.join(ROOT, "data", "movies.json")
 STOPWORDS_PATH = os.path.join(ROOT, "data", "stopwords.txt")
