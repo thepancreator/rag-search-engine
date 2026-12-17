@@ -15,6 +15,7 @@ STOPWORDS = load_stopwords()
 def load_movie_data() -> list[Movie]:
     with open(DATA_PATH, "r") as f:
         data = json.load(f)
+        # print("Movie data loaded", flush=True)
         return data["movies"]
 
 def tokenize_string(string: str) -> list[str]:

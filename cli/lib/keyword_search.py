@@ -1,13 +1,16 @@
+# to-do: standardize search result TypedDict format
+
 import math
 import pickle as pl
 import sys
 from collections import Counter
 from statistics import mean
+from typing import Any
 
 from .constants import *
 from .search_utils import *
 
-def keyword_search(keyword: str) -> list:
+def keyword_search(keyword: str) -> list[Movie]:
     keywords = tokenize_string(keyword)
     # data = load_movie_data()
     match_ids = []
@@ -61,6 +64,7 @@ class InvertedIndex:
 
     def build(self):
         data = load_movie_data()
+        # print("Building movie data docmap", flush=True)
         for m in data:
             doc_id = m["id"]
             self.__add_document(doc_id, f"{m["title"]} {m["description"]}")
@@ -134,19 +138,27 @@ class InvertedIndex:
         bm25_idf = self.get_bm25_idf(term)
         return bm25_tf * bm25_idf
 
-    def bm25_search(self, query: str, limit: int):
+    def bm25_search(self, query: str, limit: int) -> list[ChunkSearchResult]:
         tq = tokenize_string(query)
         scores: dict[int, tuple[str, float]] = {}
         for doc_id in self.docmap:
             scores[doc_id] = (self.docmap[doc_id]["title"], sum([self.bm25(doc_id, term) for term in tq]))
 
-        def sort_on(score: tuple[int, tuple[str, float]]):
+        def _sort_on(score: tuple[int, tuple[str, float]]):
             return score[1][1]
 
         score_tups = [(doc_id, title_score) for doc_id, title_score in scores.items()]
-        sorted_scores = sorted(score_tups, key=sort_on, reverse=True)
+        sorted_scores = sorted(score_tups, key=_sort_on, reverse=True)
+        results = []
+        for result in sorted_scores[:limit]:
+            results.append({
+                "id": result[0],
+                "title": result[1][0],
+                "score": result[1][1],
+                "document": self.docmap[result[0]]["description"][:100]
+            })
 
-        return sorted_scores[:limit]
+        return results
 
 
 def build_command():

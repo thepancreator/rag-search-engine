@@ -81,7 +81,7 @@ def main() -> None:
             search_results = bm25_search_command(args.query, args.limit)
             i = 1
             for result in search_results:
-                print(f"{i}. ({result[0]}) {result[1][0]} - Score: {result[1][1]:.2f}")
+                print(f"{i}. ({result["id"]}) {result["title"]} - Score: {result["score"]:.2f}")
                 i += 1
 
         case _:

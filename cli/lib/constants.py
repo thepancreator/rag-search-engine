@@ -1,12 +1,44 @@
 import os
 import string as st
-from typing import TypedDict
+from typing import TypedDict, Any
+
+from numpy.typing import NDArray
 
 
 class Movie(TypedDict):
     id: int
     title: str
     description: str
+
+EmbeddingArray = NDArray[Any]
+
+class SearchResult(TypedDict):
+    score: float
+    title: str
+    description: str
+
+class ChunkMetadata(TypedDict):
+    movie_idx: int
+    chunk_idx: int
+    total_chunks: int
+
+class ChunkSearchScore(TypedDict):
+    chunk_idx: int
+    movie_idx: int
+    score: float
+
+class ChunkSearchResult(TypedDict):
+    id: int
+    title: str
+    document: str
+    score: float
+
+class HybridSearchResult(TypedDict):
+    title: str
+    document: str
+    keyword_score: float
+    semantic_score: float
+    hybrid_score: float
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 DATA_PATH = os.path.join(ROOT, "data", "movies.json")
