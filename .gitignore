@@ -5,3 +5,4 @@ uv.lock
 cache/
 .ruff_cache/
 error.log
+.env

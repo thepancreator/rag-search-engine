@@ -1,11 +1,8 @@
 import json
 import os
 import re
-from _collections_abc import dict_items
-from typing import Any, TypedDict
 
 import numpy as np
-from numpy import dtype, ndarray
 from sentence_transformers import SentenceTransformer
 
 from .constants import *

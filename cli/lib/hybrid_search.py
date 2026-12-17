@@ -1,12 +1,10 @@
+import os
 from typing import Any
 
-
-import os
-
-from .keyword_search import InvertedIndex
-from .semantic_search import ChunkedSemanticSearch
 from .constants import *
+from .keyword_search import InvertedIndex
 from .search_utils import *
+from .semantic_search import ChunkedSemanticSearch
 
 
 class HybridSearch:
