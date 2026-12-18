@@ -84,7 +84,7 @@ class SemanticSearch:
 class ChunkedSemanticSearch(SemanticSearch):
     def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
         super().__init__(model_name)
-        self.chunk_embeddings: EmbeddingArray
+        self.chunk_embeddings: EmbeddingArray = None
         self.chunk_metadata: list[ChunkMetadata] = []
 
     def build_chunk_embeddings(self, documents: list[Movie]) -> EmbeddingArray:

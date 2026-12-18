@@ -56,16 +56,16 @@ class HybridSearch:
         semantic_idx_rankings = {item["id"]:rank for rank, item in enumerate(semantic_results)}
 
         rrf_scores: list[RRFSearchResult] = []
-        for item in bm25_results:
-            id = item['id']
+        for doc in self.semantic_search.doc_map:
+            id = doc
             bm25_rrf_score = rrf_score(bm25_idx_rankings[id], k) if id in bm25_idx_rankings else 0.0
             semantic_rrf_score = rrf_score(semantic_idx_rankings[id], k) if id in semantic_idx_rankings else 0.0
             rrf_scores.append({
                 "id": id,
                 "document": self.semantic_search.doc_map[id],
-                "bm25_rank": bm25_idx_rankings[id],
+                "bm25_rank": bm25_idx_rankings.get(id, 0),
                 "bm25_rrf_score": bm25_rrf_score,
-                "semantic_rank": semantic_idx_rankings[id],
+                "semantic_rank": semantic_idx_rankings.get(id, 0),
                 "semantic_rrf_score": semantic_rrf_score,
                 "total_rrf_score": bm25_rrf_score + semantic_rrf_score
             })
