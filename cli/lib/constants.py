@@ -56,7 +56,8 @@ CACHE_DIR = os.path.join(ROOT, "cache")
 MOVIE_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "movie_embeddings.npy")
 CHUNK_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "chunk_embeddings.npy")
 CHUNK_METADATA_PATH = os.path.join(CACHE_DIR, "chunk_metadata.json")
-LLM_QUERY_PATH = os.path.join(CACHE_DIR, "llm_queries.pkl")
+LLM_SPELL_QUERY_PATH = os.path.join(CACHE_DIR, "llm_spell_queries.pkl")
+LLM_REWRITE_QUERY_PATH = os.path.join(CACHE_DIR, "llm_rewrite_queries.pkl")
 
 TRANS_TABLE: dict[int, int | None] = str.maketrans('', '', st.punctuation)
 
