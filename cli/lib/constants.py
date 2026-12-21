@@ -58,6 +58,7 @@ CHUNK_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "chunk_embeddings.npy")
 CHUNK_METADATA_PATH = os.path.join(CACHE_DIR, "chunk_metadata.json")
 LLM_SPELL_QUERY_PATH = os.path.join(CACHE_DIR, "llm_spell_queries.pkl")
 LLM_REWRITE_QUERY_PATH = os.path.join(CACHE_DIR, "llm_rewrite_queries.pkl")
+LLM_EXPAND_QUERY_PATH = os.path.join(CACHE_DIR, "llm_expand_queries.pkl")
 
 TRANS_TABLE: dict[int, int | None] = str.maketrans('', '', st.punctuation)
 

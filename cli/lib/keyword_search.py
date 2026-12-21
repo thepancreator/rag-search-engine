@@ -108,16 +108,13 @@ class InvertedIndex:
             sys.exit(1)
 
     def get_tf(self, doc_id: int, term: str) -> int:
-        if term in self.term_frequencies[doc_id]:
-            return self.term_frequencies[doc_id][term]
-        else:
-            return 0
+        return self.term_frequencies[doc_id].get(term,0)
 
     def get_idf(self, term:str):
         if term not in self.index:
             return 0.0
         N = len(self.docmap)
-        df = len(self.index[term])
+        df = len(self.index.get(term, []))
 
         # print(f"Doc count: {total_doc_count}")
         # print(f"Matching doc count :{total_doc_term_match}")
@@ -125,11 +122,11 @@ class InvertedIndex:
 
     def get_bm25_idf(self, term:str):
         N = len(self.docmap)
-        df = len(self.index[term])
+        df = len(self.index.get(term, []))
         return math.log((N - df + 0.5) / (df + 0.5) + 1)
 
     def get_bm25_tf(self, doc_id: int, term:str, k1=BM25_K1, b=BM25_B):
-        length_norm = 1 - b + b * (self.doc_lengths[doc_id] / self.__get_avg_doc_length())
+        length_norm = 1 - b + b * (self.doc_lengths.get(doc_id, 0) / self.__get_avg_doc_length())
         tf = self.get_tf(doc_id, term)
         return (tf * (k1 + 1)) / (tf + k1 * length_norm)
 
